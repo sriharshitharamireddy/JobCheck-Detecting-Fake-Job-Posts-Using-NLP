@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prediction History PDF</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    h2 { color: #0077b6; text-align: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+    th { background-color: #0077b6; color: white; }
+  </style>
+</head>
+<body>
+  <h2>Fake Job Detection — Prediction History</h2>
+  <p><strong>User:</strong> {{ username }}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Result</th>
+        <th>Confidence</th>
+        <th>Date</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td>{{ h['prediction'] }}</td>
+        <td>{{ "%.2f"|format(h['confidence']) }}/100</td>
+        <td>{{ h['timestamp'].split(" ")[0] }}</td>
+        <td>{{ h['timestamp'].split(" ")[1] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

@@ -1,0 +1,575 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "9b13b870-aeb6-48bb-a8de-8b00417169b3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Import libraries\n",
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "import re\n",
+    "import nltk\n",
+    "\n",
+    "from nltk.corpus import stopwords\n",
+    "from sklearn.model_selection import train_test_split\n",
+    "from sklearn.feature_extraction.text import TfidfVectorizer\n",
+    "from sklearn.linear_model import LogisticRegression\n",
+    "from sklearn.ensemble import RandomForestClassifier\n",
+    "from sklearn.metrics import accuracy_score, confusion_matrix, classification_report"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "605786ba-a824-47ed-8e50-781bd9d08aeb",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Load dataset (downloaded from Kaggle)\n",
+    "data = pd.read_csv(r\"C:\\Users\\harsh\\OneDrive\\文档\\fake_job_postings.csv\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "bd412aa6-5ce0-410d-90b2-2cb1956e2b78",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "job_id                     0\n",
+      "title                      0\n",
+      "location                 346\n",
+      "department             11547\n",
+      "salary_range           15012\n",
+      "company_profile         3308\n",
+      "description                1\n",
+      "requirements            2696\n",
+      "benefits                7212\n",
+      "telecommuting              0\n",
+      "has_company_logo           0\n",
+      "has_questions              0\n",
+      "employment_type         3471\n",
+      "required_experience     7050\n",
+      "required_education      8105\n",
+      "industry                4903\n",
+      "function                6455\n",
+      "fraudulent                 0\n",
+      "dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Check missing values\n",
+    "print(data.isnull().sum())\n",
+    "\n",
+    "# Fill missing with empty string\n",
+    "data.fillna(\"\", inplace=True)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "fc68a3d2-fe93-48bf-89c9-7261a7997615",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "job_id                 0\n",
+      "title                  0\n",
+      "location               0\n",
+      "department             0\n",
+      "salary_range           0\n",
+      "company_profile        0\n",
+      "description            0\n",
+      "requirements           0\n",
+      "benefits               0\n",
+      "telecommuting          0\n",
+      "has_company_logo       0\n",
+      "has_questions          0\n",
+      "employment_type        0\n",
+      "required_experience    0\n",
+      "required_education     0\n",
+      "industry               0\n",
+      "function               0\n",
+      "fraudulent             0\n",
+      "dtype: int64\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Check missing values\n",
+    "print(data.isnull().sum())\n",
+    "\n",
+    "# Fill missing with empty string\n",
+    "data.fillna(\"\", inplace=True)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "b1054d1c-d33e-42ce-9131-61ee727cf4f3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Combine relevant text columns\n",
+    "data['text'] = data['title'] + ' ' + data['company_profile'] + ' ' + data['description'] + ' ' + data['requirements'] + ' ' + data['benefits']\n",
+    "\n",
+    "# Target variable\n",
+    "y = data['fraudulent']"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 9,
+   "id": "ab8ac1ab-e05f-4739-ae9b-c98a28a17e7d",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "[nltk_data] Downloading package stopwords to\n",
+      "[nltk_data]     C:\\Users\\harsh\\AppData\\Roaming\\nltk_data...\n",
+      "[nltk_data]   Package stopwords is already up-to-date!\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Download stopwords\n",
+    "nltk.download('stopwords')\n",
+    "stop_words = set(stopwords.words('english'))\n",
+    "\n",
+    "# Define text cleaning function\n",
+    "def clean_text(text):\n",
+    "    text = text.lower()                                # 1. Lowercase\n",
+    "    text = re.sub(r'http\\S+|www\\S+|https\\S+', '', text) # 2. Remove URLs\n",
+    "    text = re.sub(r'\\S+@\\S+', '', text)                 # 3. Remove emails\n",
+    "    text = re.sub(r'[^a-z\\s]', '', text)                # 4. Remove punctuation & numbers\n",
+    "    text = ' '.join(word for word in text.split() if word not in stop_words) # 5. Remove stopwords\n",
+    "    return text\n",
+    "\n",
+    "# Apply cleaning\n",
+    "data['clean_text'] = data['text'].apply(clean_text)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 10,
+   "id": "ff352680-a396-4c25-a817-4aa35ccb2825",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def count_links(text):\n",
+    "    return len(re.findall(r'http', text))\n",
+    "\n",
+    "def count_emails(text):\n",
+    "    return len(re.findall(r'\\S+@\\S+', text))\n",
+    "\n",
+    "data['num_links'] = data['description'].apply(count_links)\n",
+    "data['num_emails'] = data['description'].apply(count_emails)\n",
+    "data['has_salary'] = data['salary_range'].apply(lambda x: 0 if x==\"\" else 1)\n",
+    "data['has_company_logo'] = data['has_company_logo']"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 11,
+   "id": "9ec4fb01-3d2a-452d-8393-896da9c0a6d7",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Training samples: 14304\n",
+      "Testing samples: 3576\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Input features (text only for now)\n",
+    "X_text = data['clean_text']\n",
+    "\n",
+    "# Train/test split\n",
+    "X_train_text, X_test_text, y_train, y_test = train_test_split(X_text, y, test_size=0.2, random_state=42, stratify=y)\n",
+    "\n",
+    "print(\"Training samples:\", X_train_text.shape[0])\n",
+    "print(\"Testing samples:\", X_test_text.shape[0])"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 12,
+   "id": "21b527b4-70d4-4954-b682-b994357504fb",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Training samples: 14304\n",
+      "Testing samples: 3576\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Input features (text only for now)\n",
+    "X_text = data['clean_text']\n",
+    "\n",
+    "# Train/test split\n",
+    "X_train_text, X_test_text, y_train, y_test = train_test_split(X_text, y, test_size=0.2, random_state=42, stratify=y)\n",
+    "\n",
+    "print(\"Training samples:\", X_train_text.shape[0])\n",
+    "print(\"Testing samples:\", X_test_text.shape[0])"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 13,
+   "id": "e9800bc6-99b1-45c6-9f19-ff1ddeba20be",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "tfidf = TfidfVectorizer(max_features=15000, ngram_range=(1,2))\n",
+    "X_train_tfidf = tfidf.fit_transform(X_train_text)\n",
+    "X_test_tfidf = tfidf.transform(X_test_text)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 14,
+   "id": "b18f4bb0-3e18-409a-9ab7-b042aa94a42d",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "array([1, 0, 0, ..., 0, 0, 0], shape=(3576,))"
+      ]
+     },
+     "execution_count": 14,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "lr = LogisticRegression(max_iter=1000, class_weight='balanced')\n",
+    "lr.fit(X_train_tfidf, y_train)\n",
+    "\n",
+    "y_pred_lr = lr.predict(X_test_tfidf)\n",
+    "y_pred_lr"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 15,
+   "id": "d6caea89-ff75-4993-8e47-6dda7a0a7671",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Logistic Regression Accuracy: 0.9762304250559284\n",
+      "Classification Report:\n",
+      "               precision    recall  f1-score   support\n",
+      "\n",
+      "           0       0.99      0.98      0.99      3403\n",
+      "           1       0.70      0.88      0.78       173\n",
+      "\n",
+      "    accuracy                           0.98      3576\n",
+      "   macro avg       0.85      0.93      0.88      3576\n",
+      "weighted avg       0.98      0.98      0.98      3576\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(\"Logistic Regression Accuracy:\", accuracy_score(y_test, y_pred_lr))\n",
+    "print(\"Classification Report:\\n\", classification_report(y_test, y_pred_lr))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 16,
+   "id": "89d1058f-a244-49fe-9862-5d1947dc4ff9",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pickle\n",
+    "\n",
+    "# Save both the model and the TF-IDF vectorizer\n",
+    "pickle.dump(lr, open('model.pkl', 'wb'))\n",
+    "pickle.dump(tfidf, open('vectorizer.pkl', 'wb'))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 17,
+   "id": "99e0094f-92ad-4785-a29c-1d6247d4b8cf",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Writing app.py\n"
+     ]
+    }
+   ],
+   "source": [
+    "%%writefile app.py\n",
+    "from flask import Flask, render_template, request\n",
+    "import pickle\n",
+    "\n",
+    "# Load the model and vectorizer\n",
+    "model = pickle.load(open('model.pkl', 'rb'))\n",
+    "vectorizer = pickle.load(open('vectorizer.pkl', 'rb'))\n",
+    "\n",
+    "app = Flask(_name_)\n",
+    "\n",
+    "@app.route('/')\n",
+    "def home():\n",
+    "    return render_template('index.html')\n",
+    "\n",
+    "@app.route('/predict', methods=['POST'])\n",
+    "def predict():\n",
+    "    text = request.form['jobdesc']\n",
+    "\n",
+    "    # Transform text using vectorizer\n",
+    "    text_vectorized = vectorizer.transform([text])\n",
+    "\n",
+    "    # Make prediction\n",
+    "    prediction = model.predict(text_vectorized)[0]\n",
+    "    result = \"FAKE JOB ❌\" if prediction == 1 else \"REAL JOB ✅\"\n",
+    "\n",
+    "    return render_template('index.html', prediction=result)\n",
+    "\n",
+    "if _name_ == '_main_':\n",
+    "    app.run(debug=False, use_reloader=False)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 18,
+   "id": "c65e34cc-f60e-4728-9884-c2d2b24b282b",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import os\n",
+    "\n",
+    "if not os.path.exists(\"templates\"):\n",
+    "    os.mkdir(\"templates\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 19,
+   "id": "9db58bdd-4770-42e0-9dcc-26ab92ce2892",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Writing templates/index.html\n"
+     ]
+    }
+   ],
+   "source": [
+    "%%writefile templates/index.html\n",
+    "<!DOCTYPE html>\n",
+    "<html lang=\"en\">\n",
+    "<head>\n",
+    "    <meta charset=\"UTF-8\">\n",
+    "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n",
+    "    <title>Fake Job Detection System</title>\n",
+    "    <link href=\"https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap\" rel=\"stylesheet\">\n",
+    "    <style>\n",
+    "        * {\n",
+    "            margin: 0;\n",
+    "            padding: 0;\n",
+    "            box-sizing: border-box;\n",
+    "            font-family: 'Poppins', sans-serif;\n",
+    "        }\n",
+    "\n",
+    "        body {\n",
+    "            background: linear-gradient(135deg, #0077b6, #90e0ef);\n",
+    "            color: #333;\n",
+    "            min-height: 100vh;\n",
+    "            display: flex;\n",
+    "            justify-content: center;\n",
+    "            align-items: center;\n",
+    "            flex-direction: column;\n",
+    "        }\n",
+    "\n",
+    "        .card {\n",
+    "            background-color: #fff;\n",
+    "            width: 90%;\n",
+    "            max-width: 750px;\n",
+    "            border-radius: 20px;\n",
+    "            padding: 40px;\n",
+    "            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);\n",
+    "            text-align: center;\n",
+    "            animation: fadeIn 0.6s ease-in-out;\n",
+    "        }\n",
+    "\n",
+    "        @keyframes fadeIn {\n",
+    "            from { opacity: 0; transform: translateY(20px); }\n",
+    "            to { opacity: 1; transform: translateY(0); }\n",
+    "        }\n",
+    "\n",
+    "        h1 {\n",
+    "            color: #03045e;\n",
+    "            font-size: 2rem;\n",
+    "            margin-bottom: 20px;\n",
+    "        }\n",
+    "\n",
+    "        textarea {\n",
+    "            width: 100%;\n",
+    "            height: 150px;\n",
+    "            padding: 15px;\n",
+    "            border: 2px solid #0077b6;\n",
+    "            border-radius: 12px;\n",
+    "            font-size: 1rem;\n",
+    "            resize: none;\n",
+    "            outline: none;\n",
+    "            transition: 0.3s;\n",
+    "        }\n",
+    "\n",
+    "        textarea:focus {\n",
+    "            border-color: #023e8a;\n",
+    "            box-shadow: 0 0 10px rgba(0, 119, 182, 0.4);\n",
+    "        }\n",
+    "\n",
+    "        button {\n",
+    "            margin-top: 20px;\n",
+    "            background: #0077b6;\n",
+    "            color: #fff;\n",
+    "            border: none;\n",
+    "            padding: 12px 30px;\n",
+    "            border-radius: 10px;\n",
+    "            font-size: 1rem;\n",
+    "            cursor: pointer;\n",
+    "            transition: 0.3s;\n",
+    "        }\n",
+    "\n",
+    "        button:hover {\n",
+    "            background: #023e8a;\n",
+    "            transform: scale(1.05);\n",
+    "        }\n",
+    "\n",
+    "        .result {\n",
+    "            margin-top: 30px;\n",
+    "            font-size: 1.5rem;\n",
+    "            font-weight: bold;\n",
+    "        }\n",
+    "\n",
+    "        .result.real {\n",
+    "            color: #28a745;\n",
+    "        }\n",
+    "\n",
+    "        .result.fake {\n",
+    "            color: #e63946;\n",
+    "        }\n",
+    "\n",
+    "        .images {\n",
+    "            display: flex;\n",
+    "            justify-content: center;\n",
+    "            margin-top: 25px;\n",
+    "            gap: 25px;\n",
+    "            flex-wrap: wrap;\n",
+    "        }\n",
+    "\n",
+    "        .images img {\n",
+    "            width: 100px;\n",
+    "            border-radius: 15px;\n",
+    "            box-shadow: 0 5px 15px rgba(0,0,0,0.2);\n",
+    "            transition: transform 0.3s;\n",
+    "        }\n",
+    "\n",
+    "        .images img:hover {\n",
+    "            transform: scale(1.1);\n",
+    "        }\n",
+    "\n",
+    "        footer {\n",
+    "            margin-top: 40px;\n",
+    "            color: white;\n",
+    "            font-size: 0.9rem;\n",
+    "            letter-spacing: 1px;\n",
+    "        }\n",
+    "\n",
+    "        footer span {\n",
+    "            color: #03045e;\n",
+    "            background: #fff;\n",
+    "            padding: 2px 6px;\n",
+    "            border-radius: 5px;\n",
+    "        }\n",
+    "    </style>\n",
+    "</head>\n",
+    "<body>\n",
+    "    <div class=\"card\">\n",
+    "        <h1>🧠 Fake Job Detection System</h1>\n",
+    "        <p>Enter a job description below to check if it's <b>Real</b> or <b>Fake</b>.</p>\n",
+    "\n",
+    "        <form action=\"/predict\" method=\"post\">\n",
+    "            <textarea name=\"jobdesc\" placeholder=\"Paste the job description here...\"></textarea><br>\n",
+    "            <button type=\"submit\">Predict Job Type</button>\n",
+    "        </form>\n",
+    "\n",
+    "        {% if prediction %}\n",
+    "            <div class=\"result {% if 'REAL' in prediction %}real{% else %}fake{% endif %}\">\n",
+    "                {{ prediction }}\n",
+    "            </div>\n",
+    "        {% endif %}\n",
+    "\n",
+    "        <div class=\"images\">\n",
+    "            <img src=\"https://cdn-icons-png.flaticon.com/512/190/190411.png\" alt=\"Real Job\">\n",
+    "            <img src=\"https://cdn-icons-png.flaticon.com/512/1828/1828843.png\" alt=\"Fake Job (Cross Symbol)\">\n",
+    "        </div>\n",
+    "    </div>\n",
+    "\n",
+    "    <footer>Created this project using <span>Flask</span> + <span>Machine Learning</span></footer>\n",
+    "</body>\n",
+    "</html>"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "94d90751-34d1-49df-8b27-c2b9410e051e",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.11.0"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

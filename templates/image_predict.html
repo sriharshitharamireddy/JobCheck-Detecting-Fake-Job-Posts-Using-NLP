@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Image Prediction | Fake Job Detection</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #0b132b;
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      padding: 40px;
+    }
+    .container {
+      max-width: 700px;
+    }
+    .card {
+      background: #1c2541;
+      padding: 25px;
+      border-radius: 10px;
+    }
+    .btn-upload {
+      background: #00b4d8;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+    }
+    img.preview {
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+<div class="container text-center">
+  <h2 class="mb-4">📸 Image-Based Fake Job Detection</h2>
+
+  {% if message %}
+    <div class="alert alert-warning">{{ message }}</div>
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data">
+    <div class="mb-3">
+      <input type="file" name="job_image" class="form-control" accept="image/*" required>
+    </div>
+    <button class="btn-upload" type="submit">Upload & Predict</button>
+  </form>
+
+  {% if image_path %}
+    <div class="card mt-4">
+      <img src="{{ image_path }}" alt="Uploaded Image" class="preview">
+      <h4 class="mt-3">{{ prediction }}</h4>
+      <p>Confidence: <strong>{{ confidence }}%</strong></p>
+      <hr>
+      <h6>Extracted Text:</h6>
+      <pre style="text-align:left; background:#3a506b; padding:15px; border-radius:8px; color:#e0fbfc;">{{ extracted_text }}</pre>
+    </div>
+  {% endif %}
+</div>
+</body>
+</html>

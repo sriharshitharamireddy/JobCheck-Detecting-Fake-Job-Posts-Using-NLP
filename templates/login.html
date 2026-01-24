@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login | Fake Job Detection</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0077b6, #90e0ef);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      padding: 40px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+    h2 {
+      font-weight: 600;
+      color: #0077b6;
+      margin-bottom: 25px;
+    }
+    input.form-control {
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .btn-primary {
+      background-color: #0077b6;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      transition: 0.3s;
+    }
+    .btn-primary:hover {
+      background-color: #023e8a;
+    }
+    a {
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+    .alert {
+      font-size: 0.9rem;
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>🔐 User Login</h2>
+
+    <!-- Display dynamic success/error messages -->
+    {% if message %}
+      <div class="alert alert-danger">{{ message }}</div>
+    {% endif %}
+    {% if success %}
+      <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+
+    <form method="POST" action="/login">
+
+      <!-- Username -->
+      <div class="mb-3">
+        <input type="text" class="form-control" name="username" placeholder="Enter your username" required>
+      </div>
+
+      <!-- Email -->
+      <div class="mb-3">
+        <input type="email" class="form-control" name="email" placeholder="Enter your email" required>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-2">
+        <input type="password" class="form-control" name="password" placeholder="Enter your password" required>
+      </div>
+
+      <!-- Forgot Password Link -->
+      <div class="text-end mb-3">
+        <a href="/forgot_password" style="color:#0077b6;">Forgot Password?</a>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn btn-primary w-100">Login</button>
+    </form>
+
+    <div class="footer-links mt-3">
+      <p class="mb-0">Don’t have an account?</p>
+      <a href="/register" style="color:#0077b6;">Create account</a>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #0b1d35;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      color: #f1c40f;
+      text-align: center;
+    }
+
+    /* ---------- Top Bar ---------- */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      background-color: #1abc9c;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .btn:hover {
+      background-color: #16a085;
+    }
+
+    .btn-blue {
+      background-color: #3498db;
+    }
+
+    .btn-blue:hover {
+      background-color: #2980b9;
+    }
+
+    .btn-red {
+      background-color: #e74c3c;
+    }
+
+    .btn-red:hover {
+      background-color: #c0392b;
+    }
+
+    /* ---------- Stats Cards ---------- */
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: #162a45;
+      padding: 20px;
+      margin: 10px;
+      border-radius: 12px;
+      text-align: center;
+      width: 200px;
+    }
+
+    /* ---------- Charts ---------- */
+    .chart-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      margin-top: 30px;
+    }
+
+    .chart-box {
+      width: 45%;
+      background: #162a45;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 10px;
+    }
+
+    /* ---------- Table ---------- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #2c3e50;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #1abc9c;
+    }
+
+    tr:nth-child(even) {
+      background-color: #14314b;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 🔹 Top Bar -->
+<div class="top-bar">
+  <h2>Admin Dashboard</h2>
+  <div class="button-group">
+    <form action="/retrain_model" method="POST" style="margin:0;">
+      <button class="btn">🔄 Retrain Model</button>
+    </form>
+    <button class="btn btn-blue" onclick="window.location.href='/predict'">🔍 Predict Page</button>
+    <button class="btn btn-red" onclick="window.location.href='/logout'">🚪 Logout</button>
+  </div>
+</div>
+
+<!-- 🔹 Dashboard Stats -->
+<div class="stats">
+  <div class="card"><h3>Total Users</h3><p>{{ total_users }}</p></div>
+  <div class="card"><h3>Total Admins</h3><p>{{ total_admins }}</p></div>
+  <div class="card"><h3>Total Predictions</h3><p>{{ total_predictions }}</p></div>
+  <div class="card"><h3>Fake Detected</h3><p>{{ fake_detected }}</p></div>
+  <div class="card"><h3>Real Detected</h3><p>{{ real_detected }}</p></div>
+  <div class="card"><h3>Fake Rate</h3><p>{{ fake_rate }}%</p></div>
+  <div class="card"><h3>Real Rate</h3><p>{{ real_rate }}%</p></div>
+</div>
+
+<!-- 🔹 Charts Section -->
+<div class="chart-container">
+  <div class="chart-box">
+    <h3>Fake vs Real (Pie Chart)</h3>
+    <canvas id="pieChart"></canvas>
+  </div>
+
+  <div class="chart-box">
+    <h3>Fake vs Real (Bar Chart)</h3>
+    <canvas id="barChart"></canvas>
+  </div>
+</div>
+
+<!-- 🔹 Model Performance Chart -->
+<div class="chart-container">
+  <div class="chart-box" style="width: 90%;">
+    <h3>Model Performance (TF-IDF + Logistic Regression)</h3>
+    <canvas id="performanceChart"></canvas>
+  </div>
+</div>
+
+<!-- 🔹 User Management Table -->
+<h3>User Management</h3>
+<table>
+  <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th></tr>
+  {% for user in users %}
+  <tr>
+    <td>{{ user[0] }}</td>
+    <td>{{ user[1] }}</td>
+    <td>{{ user[2] }}</td>
+    <td>{{ user[3] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<!-- 🔹 Feedback Table -->
+<h3 style="margin-top:30px;">User Feedbacks</h3>
+<table>
+  <tr>
+    <th>Username</th>
+    <th>Email</th>
+    <th>Feedback</th>
+    <th>Timestamp</th>
+  </tr>
+  {% for fb in feedbacks %}
+  <tr>
+    <td>{{ fb[0] }}</td>
+    <td>{{ fb[1] }}</td>
+    <td>{{ fb[2] }}</td>
+    <td>{{ fb[3] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+
+<script>
+const fake = {{ fake_detected }};
+const real = {{ real_detected }};
+const acc = {{ accuracy }};
+const prec = {{ precision }};
+const rec = {{ recall }};
+const f1 = {{ f1 }};
+
+// Pie Chart
+new Chart(document.getElementById('pieChart'), {
+    type: 'pie',
+    data: {
+        labels: ['Fake Detected', 'Real Detected'],
+        datasets: [{ data: [fake, real], backgroundColor: ['#e74c3c','#2ecc71'] }]
+    },
+    options: { responsive: true }
+});
+
+// Bar Chart
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Fake Detected', 'Real Detected'],
+        datasets: [{
+            label: 'Predictions',
+            data: [fake, real],
+            backgroundColor: ['#e74c3c','#2ecc71']
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+    }
+});
+
+// Performance Chart
+new Chart(document.getElementById('performanceChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+        datasets: [
+            { label: 'Logistic Regression', data: [acc, prec, rec, f1], backgroundColor: 'rgba(26,188,156,0.7)' },
+            { label: 'Naive Bayes', data: [78, 74, 80, 77], backgroundColor: 'rgba(52,152,219,0.7)' }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+
+
+
+<div class="container mt-5">
+  <!-- Header -->
+  <link
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  rel="stylesheet">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-warning">Welcome, {{ session['username'] }}</h2>
+    <div>
+      {% if session['role'] == 'ADMIN' %}
+      <a href="/admin/dashboard" class="btn btn-outline-warning me-2">Admin Dashboard</a>
+      {% endif %}
+      <a href="/logout" class="btn btn-outline-danger">Logout</a>
+    </div>
+  </div>
+
+  {% if success_msg %}
+  <div class="alert alert-success text-center">{{ success_msg }}</div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Left: Text Prediction -->
+    <div class="col-lg-6 col-md-12">
+      <div class="card text-dark shadow-lg" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); border-radius: 15px;">
+        <div class="card-body">
+          <h4 class="card-title text-center mb-3">📝 Text Prediction</h4>
+          <form method="POST">
+            <textarea name="jobdesc" class="form-control mb-3" rows="7"
+              placeholder="Enter job description here..." required>{{ request.form['jobdesc'] if request.form.get('jobdesc') else '' }}</textarea>
+            <button type="submit" class="btn btn-dark w-100 fw-bold">Predict</button>
+          </form>
+
+          {% if prediction and not extracted_text %}
+          <div class="alert alert-dark mt-4 text-center shadow-sm" style="background: rgba(0,0,0,0.7); color: #fff;">
+            <h5>Prediction: {{ prediction }}</h5>
+            {% if confidence %}
+            <p>Confidence: {{ "%.2f" | format(confidence) }}%</p>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Image Prediction -->
+    <div class="col-lg-6 col-md-12">
+      <div class="card text-dark shadow-lg" style="background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); border-radius: 15px;">
+        <div class="card-body">
+          <h4 class="card-title text-center mb-3">🖼️ Image Prediction</h4>
+          <form method="POST" enctype="multipart/form-data">
+            <input type="file" name="job_image" class="form-control mb-3" accept="image/*" required>
+            <button type="submit" class="btn btn-dark w-100 fw-bold">Upload & Predict</button>
+          </form>
+
+          {% if extracted_text %}
+          <div class="mt-3">
+            <h6 class="text-dark fw-bold">Extracted Text:</h6>
+            <textarea class="form-control bg-light text-dark" rows="5" readonly>{{ extracted_text }}</textarea>
+          </div>
+          {% endif %}
+
+          {% if prediction and extracted_text %}
+          <div class="alert alert-dark mt-4 text-center shadow-sm" style="background: rgba(0,0,0,0.7); color: #fff;">
+            <h5>Prediction: {{ prediction }}</h5>
+            {% if confidence %}
+            <p>Confidence: {{ "%.2f" | format(confidence) }}%</p>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Section -->
+  {% if prediction %}
+  <div class="feedback-section mt-5">
+    <div class="card shadow-lg" style="border-radius: 15px; background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%);">
+      <div class="card-body">
+        <h4 class="card-title mb-3 text-center">💬 Give Feedback</h4>
+        <form action="/feedback" method="POST">
+          <input type="hidden" name="jobdesc" value="{{ request.form.get('jobdesc', '') }}">
+          <input type="hidden" name="model_prediction" value="{{ prediction }}">
+          <div class="form-group mb-3 text-center">
+            <label class="fw-bold">Was this prediction correct?</label><br>
+            <input type="radio" name="user_feedback" value="Correct" required> ✅ Correct
+            <input type="radio" name="user_feedback" value="Incorrect"> ❌ Incorrect
+          </div>
+          <div class="form-group mb-3">
+            <textarea class="form-control" name="comment" placeholder="Optional comment..." rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-dark w-100 fw-bold">Submit Feedback</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+body {
+  background-color: #0b132b;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+}
+textarea { border-radius: 10px; }
+.btn { border-radius: 10px; }
+</style>

@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard | Fake Job Detection</title>
+    <div class="text-center mb-3"><a href="/retrain_model" class="btn btn-warning">🔁 Retrain Model</a></div>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #0d1b2a;
+      color: #e0e1dd;
+      font-family: 'Poppins', sans-serif;
+    }
+    h2 {
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    .logged-in {
+      color: #00b4d8;
+      font-size: 0.95rem;
+      margin-bottom: 25px;
+      margin-left: 5px;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 15px;
+    }
+    .stats-card {
+      background-color: #1b263b;
+      flex: 1;
+      min-width: 150px;
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      color: #e0e1dd;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease-in-out;
+    }
+    .stats-card:hover {
+      transform: scale(1.05);
+    }
+    .stats-card h4 {
+      font-size: 1rem;
+      color: #00b4d8;
+      margin-bottom: 10px;
+    }
+    .stats-card h3 {
+      font-size: 1.6rem;
+      font-weight: bold;
+    }
+    table {
+      background-color: #1b263b;
+      color: #e0e1dd;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th {
+      color: #00b4d8;
+    }
+    .table-container {
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body class="p-4">
+
+  <div class="container">
+
+    <!-- Header -->
+    <div class="dashboard-header">
+      <h2><b>Admin Dashboard</b></h2>
+      <div>
+        <a href="/predict" class="btn btn-primary">Predict Page</a>
+        <a href="/history" class="btn btn-info">History</a>
+        <a href="/logout" class="btn btn-danger">Logout</a>
+      </div>
+    </div>
+
+    <!-- Logged-in info -->
+    <p class="logged-in">Logged in as: <b>{{ session['email'] }}</b></p>
+
+    <!-- Stats Section -->
+    <div class="stats-row mb-5">
+      <div class="stats-card">
+        <h4>Total Users</h4>
+        <h3>{{ total_users }}</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Total Admins</h4>
+        <h3>{{ total_admins }}</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Total Predictions</h4>
+        <h3>{{ total_predictions }}</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Fake Detected</h4>
+        <h3>{{ fake_detected }}</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Real Detected</h4>
+        <h3>{{ real_detected }}</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Fake Rate</h4>
+        <h3>{{ fake_rate }}%</h3>
+      </div>
+      <div class="stats-card">
+        <h4>Real Rate</h4>
+        <h3>{{ real_rate }}%</h3>
+      </div>
+    </div>
+
+    <!-- User Management -->
+    <div class="table-container">
+      <h4 class="mb-3">User Management</h4>
+      <table class="table table-dark table-striped text-center">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td>{{ user['id'] }}</td>
+            <td>{{ user['username'] }}</td>
+            <td>{{ user['email'] }}</td>
+            <td>{{ user['role'] }}</td>
+            <td>
+              {% if user['role'] == 'USER' %}
+              <a href="/admin/promote/{{ user['username'] }}" class="btn btn-sm btn-success">Promote</a>
+              {% else %}
+              <a href="/admin/demote/{{ user['username'] }}" class="btn btn-sm btn-warning">Demote</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h4 class="mt-5 mb-3">📝 User Feedback</h4>
+<table class="table table-dark table-striped text-center">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Username</th>
+      <th>Email</th>
+      <th>Prediction</th>
+      <th>Feedback</th>
+      <th>Timestamp</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fb in feedbacks %}
+    <tr>
+      <td>{{ fb['id'] }}</td>
+      <td>{{ fb['username'] }}</td>
+      <td>{{ fb['email'] }}</td>
+      <td>{{ fb['model_prediction'] }}</td>
+      <td>{{ fb['user_feedback'] }}</td>
+      <td>{{ fb['timestamp'] }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+  </div>
+</body>
+</html>
